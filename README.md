@@ -3,17 +3,21 @@
 Encrypts a file with a key derived from a BIP39 recovery phrase. You enter the phrase on your phone. It never touches the computer's keyboard or disk.
 
 ```sh
-fuin -e --id gpg:D6CD970DC04287CE private.asc > private.asc.fuin
-fuin -d private.asc.fuin > private.asc
+fuin -e --id gpg:D6CD970DC04287CE -o private.asc.fuin private.asc
+fuin -e -a --id gpg:D6CD970DC04287CE -o private.asc.fuin.txt private.asc   # armored text
+fuin -d private.asc.fuin -o private.asc
 ```
 
-`fuin` prints a URL and a QR code. Open it, enter the phrase (and optional BIP39 passphrase), and submit. When encrypting, check that the verification code on the page matches the terminal, then press Enter. Each run serves one session and exits; it times out after five minutes.
+`fuin` prints a URL and a QR code. Open it, enter the phrase (and optional BIP39 passphrase), and submit. When encrypting, check that the verification code on the page matches the terminal, then press Enter. When decrypting, a phrase that doesn't open the file is rejected and the session keeps waiting. Each run serves one session and exits; it times out after five minutes.
 
-| Flag | Serves on |
+| Flag | Effect |
 | --- | --- |
-| _(default)_ | The Tailscale address |
-| `--lan` | The LAN address, for example a phone hotspot |
-| `--local` | `127.0.0.1`, opened in this computer's browser |
+| `-a`, `--armor` | Write base64 armored text instead of binary |
+| `-o`, `--output FILE` | Write to FILE with mode 0600; otherwise stdout (binary is refused on a terminal) |
+| `--lan` | Serve on the LAN address, for example a phone hotspot, instead of the Tailscale address |
+| `--local` | Serve on `127.0.0.1` and open the page in this computer's browser |
+
+Decryption accepts binary and armored files.
 
 Use a recovery phrase dedicated to fuin, not a wallet's.
 
@@ -32,20 +36,23 @@ A file can be decrypted from this specification without fuin.
 ```
 seed     = BIP39 seed(phrase, passphrase)                  # PBKDF2-HMAC-SHA512, 2048 rounds
 file_key = HKDF-SHA256(ikm = seed, salt = none, info = "fuin-v1 file " + id, L = 32)
-check    = hex(SHA-256("fuin-v1 fingerprint" || file_key)[0..4]), as XXXX-XXXX
 ```
 
-A `.fuin` file is UTF-8 text:
+A `.fuin` file is binary:
 
-```
-fuin-v1
-id: <id>
-check: <check>
+| Offset | Size | Field |
+| --- | --- | --- |
+| 0 | 1 | Version, `0x01` |
+| 1 | 1 | Length N of the id, 1–255 |
+| 2 | N | id, UTF-8 |
+| 2+N | 12 | Nonce |
+| 14+N | rest | ChaCha20-Poly1305 ciphertext and 16-byte tag |
 
-<base64(nonce[12] || ChaCha20-Poly1305 ciphertext), 64 columns>
-```
+The AEAD key is `file_key`, and the associated data is bytes `0` to `1+N` (version, length, and id).
 
-The AEAD key is `file_key`, and the associated data is the three header lines, each ending in `\n`.
+Armored output is the binary file in base64, 64 columns, between `-----BEGIN FUIN-----` and `-----END FUIN-----` lines.
+
+The verification code shown while encrypting is `hex(SHA-256("fuin-v1 fingerprint" || file_key)[0..4])`, as `XXXX-XXXX`. It isn't stored in the file.
 
 ### Transport
 

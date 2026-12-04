@@ -11,7 +11,6 @@ use ml_kem::{Decapsulate, DecapsulationKey768, KeyExport, Seed, ml_kem_768::Ciph
 use sha2::{Digest, Sha256};
 use x25519_dalek::{PublicKey, StaticSecret};
 
-pub const FORMAT: &str = "fuin-v1";
 const TRANSPORT: &[u8] = b"fuin-v1 transport";
 
 pub type FileKey = [u8; 32];
@@ -29,11 +28,11 @@ pub fn fingerprint(key: &FileKey) -> String {
     format!("{}-{}", &hex[..4], &hex[4..])
 }
 
-/// IDs are written into the file header, so they must stay on one line.
+/// IDs are stored with a one-byte length and shown in the terminal.
 pub fn validate_id(id: &str) -> Result<(), String> {
     match id {
         "" => Err("--id must not be empty".into()),
-        _ if id.chars().count() > 256 => Err("--id must be at most 256 characters".into()),
+        _ if id.len() > 255 => Err("--id must be at most 255 bytes".into()),
         _ if id.chars().any(char::is_control) => Err("--id must not contain control characters".into()),
         _ => Ok(()),
     }
@@ -87,51 +86,69 @@ impl Session {
     }
 }
 
-/// A parsed `.fuin` file.
+const VERSION: u8 = 1;
+const ARMOR_BEGIN: &str = "-----BEGIN FUIN-----";
+const ARMOR_END: &str = "-----END FUIN-----";
+
+/// A parsed `.fuin` file: `version | id_len | id | nonce[12] | ciphertext+tag`.
 pub struct Sealed {
     pub id: String,
-    pub check: String,
-    header: String,
-    body: Vec<u8>,
+    /// `version | id_len | id`, authenticated as associated data.
+    header: Vec<u8>,
+    nonce: [u8; 12],
+    ciphertext: Vec<u8>,
 }
 
-fn header(id: &str, check: &str) -> String {
-    format!("{FORMAT}\nid: {id}\ncheck: {check}\n")
+fn header(id: &str) -> Vec<u8> {
+    let len = u8::try_from(id.len()).expect("validate_id caps ids at 255 bytes");
+    [&[VERSION, len], id.as_bytes()].concat()
 }
 
-/// Encrypt `plaintext` into the text format; the header is authenticated as AAD.
-pub fn seal(id: &str, key: &FileKey, plaintext: &[u8]) -> String {
-    let header = header(id, &fingerprint(key));
+/// Encrypt `plaintext` into the binary format.
+pub fn seal(id: &str, key: &FileKey, plaintext: &[u8]) -> Vec<u8> {
+    let header = header(id);
     let nonce = random::<12>();
     let ciphertext = ChaCha20Poly1305::new(&(*key).into())
-        .encrypt(&nonce.into(), Payload { msg: plaintext, aad: header.as_bytes() })
+        .encrypt(&nonce.into(), Payload { msg: plaintext, aad: &header })
         .expect("in-memory encryption");
-    let body = B64.encode([nonce.as_slice(), &ciphertext].concat());
-    let lines: Vec<&str> = body.as_bytes().chunks(64).map(|line| std::str::from_utf8(line).expect("base64 is ASCII")).collect();
-    format!("{header}\n{}\n", lines.join("\n"))
+    [header.as_slice(), &nonce, &ciphertext].concat()
 }
 
-pub fn parse(text: &str) -> Result<Sealed, String> {
-    let (head, body) = text.split_once("\n\n").ok_or("not a fuin file")?;
-    let mut lines = head.lines();
-    if lines.next() != Some(FORMAT) {
-        return Err(format!("not a {FORMAT} file"));
+/// Wrap binary output in base64 at 64 columns between BEGIN/END lines.
+pub fn armor(bytes: &[u8]) -> String {
+    let body = B64.encode(bytes);
+    let lines: Vec<&str> = body.as_bytes().chunks(64).map(|line| std::str::from_utf8(line).expect("base64 is ASCII")).collect();
+    format!("{ARMOR_BEGIN}\n{}\n{ARMOR_END}\n", lines.join("\n"))
+}
+
+/// Accept armored or raw binary input.
+fn dearmor(input: &[u8]) -> Result<Vec<u8>, String> {
+    let Ok(text) = std::str::from_utf8(input) else { return Ok(input.to_vec()) };
+    let Some(rest) = text.trim_start().strip_prefix(ARMOR_BEGIN) else { return Ok(input.to_vec()) };
+    let body = rest.split(ARMOR_END).next().filter(|_| rest.contains(ARMOR_END)).ok_or("armor is missing its END line")?;
+    B64.decode(body.split_whitespace().collect::<String>()).map_err(|_| "armor is not valid base64".into())
+}
+
+pub fn parse(input: &[u8]) -> Result<Sealed, String> {
+    let bytes = dearmor(input)?;
+    let [version, len, rest @ ..] = bytes.as_slice() else { return Err("not a fuin file".into()) };
+    if *version != VERSION {
+        return Err(format!("unsupported fuin version {version}"));
     }
-    let id = lines.next().and_then(|line| line.strip_prefix("id: ")).ok_or("missing id")?.to_owned();
-    let check = lines.next().and_then(|line| line.strip_prefix("check: ")).ok_or("missing check")?.to_owned();
-    let body = B64.decode(body.split_whitespace().collect::<String>()).map_err(|_| "corrupt body")?;
-    if body.len() < 12 + 16 {
-        return Err("corrupt body".into());
+    let len = usize::from(*len);
+    if rest.len() < len + 12 + 16 {
+        return Err("truncated fuin file".into());
     }
-    Ok(Sealed { header: header(&id, &check), id, check, body })
+    let (id, rest) = rest.split_at(len);
+    let id = std::str::from_utf8(id).map_err(|_| "id is not UTF-8")?.to_owned();
+    let (nonce, ciphertext) = rest.split_at(12);
+    Ok(Sealed { header: header(&id), id, nonce: nonce.try_into().expect("split at 12"), ciphertext: ciphertext.to_vec() })
 }
 
 pub fn open(sealed: &Sealed, key: &FileKey) -> Result<Vec<u8>, String> {
-    let (nonce, ciphertext) = sealed.body.split_at(12);
-    let nonce: [u8; 12] = nonce.try_into().expect("split at 12");
     ChaCha20Poly1305::new(&(*key).into())
-        .decrypt(&nonce.into(), Payload { msg: ciphertext, aad: sealed.header.as_bytes() })
-        .map_err(|_| "decryption failed: file is corrupt or was modified".into())
+        .decrypt(&sealed.nonce.into(), Payload { msg: &sealed.ciphertext, aad: &sealed.header })
+        .map_err(|_| "wrong recovery phrase, or the file was modified".into())
 }
 
 #[cfg(test)]
@@ -155,11 +172,13 @@ mod tests {
     }
 
     #[test]
-    fn round_trips_and_rejects_tampered_header() {
+    fn round_trips_and_rejects_tampered_id() {
         let key = [3; 32];
         let sealed = seal("gpg:TEST", &key, b"secret");
         assert_eq!(open(&parse(&sealed).unwrap(), &key).unwrap(), b"secret");
-        let tampered = sealed.replace("id: gpg:TEST", "id: gpg:OTHER");
+        assert_eq!(open(&parse(armor(&sealed).as_bytes()).unwrap(), &key).unwrap(), b"secret");
+        let mut tampered = sealed.clone();
+        tampered[2] = b'G';
         assert!(open(&parse(&tampered).unwrap(), &key).is_err());
     }
 }

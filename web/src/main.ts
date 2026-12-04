@@ -1,4 +1,5 @@
-// Recovery-phrase entry page. The binary injects the session config into #config.
+// Recovery-phrase entry page: one word at a time, with a small grid for fixing words.
+// The binary injects the session config into #config.
 import { validateMnemonic } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 import { deriveFileKey, fingerprint, fromBase64, sealForSession } from "./crypto.ts";
@@ -12,15 +13,16 @@ interface Config {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const config: Config = JSON.parse($("config").textContent ?? "");
-const words$ = $("words");
+const grid$ = $("grid");
 const word$ = $<HTMLInputElement>("word");
-const suggestions$ = $("suggestions");
-const phraseStatus$ = $("phrase-status");
+const typed$ = $("typed");
+const picks$ = $("picks");
+const entry$ = $("entry");
+const finish$ = $<HTMLFormElement>("finish");
 const submit$ = $<HTMLButtonElement>("submit");
-const submitStatus$ = $("submit-status");
 const passphrase$ = $<HTMLInputElement>("passphrase");
 const usePassphrase$ = $<HTMLInputElement>("use-passphrase");
-const segments = [...document.querySelectorAll<HTMLButtonElement>(".segmented button")];
+const segments = [...$("count").querySelectorAll("button")];
 
 const label = config.op === "encrypt" ? "Encrypt" : "Decrypt";
 $("title").textContent = label;
@@ -30,91 +32,107 @@ submit$.textContent = label;
 let words: (string | null)[] = Array(12).fill(null);
 let active = 0;
 let busy = false;
+// True while fixing a word in an otherwise complete phrase.
+let editing = false;
 
-const phrase = () => words.join(" ");
 const complete = () => words.every((word) => word !== null);
-const valid = () => complete() && validateMnemonic(phrase(), wordlist);
+const valid = () => complete() && validateMnemonic(words.join(" "), wordlist);
+const ready = () => valid() && !editing;
+const matches = (prefix: string) => (prefix ? wordlist.filter((word) => word.startsWith(prefix)).slice(0, 4) : []);
+const current = () => word$.value.trim().toLowerCase();
 
-const render = () => {
-  words$.replaceChildren(
+const renderGrid = () => {
+  grid$.replaceChildren(
     ...words.map((word, index) => {
-      const slot = document.createElement("button");
-      slot.type = "button";
-      slot.className = index === active ? "slot active" : "slot";
-      slot.setAttribute("aria-label", `Word ${index + 1}${word ? `, ${word}` : ""}`);
-      const n = document.createElement("span");
-      n.className = "n";
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = `cell${word ? "" : " empty"}${index === active && !ready() ? " active" : ""}`;
+      cell.setAttribute("aria-label", `Word ${index + 1}${word ? `, ${word}` : ""}`);
+      const n = document.createElement("i");
       n.textContent = String(index + 1);
-      const w = document.createElement("span");
-      w.className = "w";
-      w.textContent = word ?? "";
-      slot.append(n, w);
-      slot.addEventListener("click", () => {
-        active = index;
-        render();
-        word$.focus();
-      });
-      return slot;
+      cell.append(n, word ?? "");
+      // Keep the keyboard open while moving between words.
+      cell.addEventListener("pointerdown", (event) => event.preventDefault());
+      cell.addEventListener("click", () => edit(index));
+      return cell;
     }),
   );
-  word$.placeholder = String(active + 1);
-  phraseStatus$.textContent = complete() && !valid() ? "Invalid recovery phrase" : "";
-  submit$.disabled = busy || !valid();
 };
 
-const matches = (prefix: string) => (prefix ? wordlist.filter((word) => word.startsWith(prefix)).slice(0, 6) : []);
-
-const renderSuggestions = (list: readonly string[]) => {
-  suggestions$.replaceChildren(
-    ...list.map((word) => {
+const renderEntry = () => {
+  const typed = current();
+  const found = matches(typed);
+  $("entry-label").textContent = `Word ${active + 1}`;
+  const ghost = found[0]?.slice(typed.length) ?? "";
+  const caret = document.createElement("span");
+  caret.className = "caret";
+  const rest = document.createElement("span");
+  rest.className = "ghost";
+  rest.textContent = ghost;
+  typed$.replaceChildren(typed, caret, rest);
+  picks$.replaceChildren(
+    ...Array.from({ length: 4 }, (_, index) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = word;
-      // Keep focus (and the mobile keyboard) on the input while tapping.
+      const word = found[index];
+      button.hidden = word === undefined;
+      button.textContent = word ?? "";
       button.addEventListener("pointerdown", (event) => event.preventDefault());
-      button.addEventListener("click", () => accept(word));
+      if (word) button.addEventListener("click", () => accept(word));
       return button;
     }),
   );
 };
 
+const render = () => {
+  entry$.hidden = ready();
+  finish$.hidden = !ready();
+  $("phrase-status").textContent = complete() && !valid() ? "Invalid recovery phrase" : "";
+  submit$.disabled = busy;
+  renderGrid();
+  renderEntry();
+};
+
+const edit = (index: number) => {
+  active = index;
+  editing = true;
+  word$.value = "";
+  render();
+  word$.focus();
+};
+
 const accept = (word: string) => {
   words[active] = word;
-  const next = words.findIndex((slot, index) => index > active && slot === null);
-  active = next === -1 ? Math.min(active + 1, words.length - 1) : next;
+  editing = false;
   word$.value = "";
-  renderSuggestions([]);
+  const next = words.findIndex((slot) => slot === null);
+  if (next === -1) {
+    render();
+    if (valid()) word$.blur();
+    return;
+  }
+  active = next;
   render();
 };
 
-const onInput = () => {
+word$.addEventListener("input", () => {
   const value = word$.value.toLowerCase();
-  const typed = value.trim().split(/\s+/).filter(Boolean);
-  // Pasted or space-terminated input: take every complete word in order.
-  if (/\s/.test(value)) {
-    for (const word of typed) if (wordlist.includes(word)) accept(word);
+  // A pasted phrase fills the remaining slots in order.
+  if (/\s/.test(value.trim())) {
+    for (const word of value.trim().split(/\s+/)) if (wordlist.includes(word)) accept(word);
     word$.value = "";
-    renderSuggestions([]);
-    return;
   }
-  const found = matches(value);
-  // BIP39 words are unique by prefix, so a single match is unambiguous.
-  if (found.length === 1) return accept(found[0]);
-  renderSuggestions(found);
-};
+  render();
+});
 
-word$.addEventListener("input", onInput);
 word$.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
     event.preventDefault();
-    const first = matches(word$.value.trim().toLowerCase())[0];
+    const first = matches(current())[0];
     if (first) accept(first);
-    else if (valid()) $<HTMLFormElement>("form").requestSubmit();
-  } else if (event.key === "Backspace" && word$.value === "") {
+  } else if (event.key === "Backspace" && word$.value === "" && active > 0 && words[active] === null) {
     event.preventDefault();
-    if (words[active] === null && active > 0) active -= 1;
-    words[active] = null;
-    render();
+    edit(active - 1);
   }
 });
 
@@ -122,8 +140,9 @@ for (const segment of segments) {
   segment.addEventListener("click", () => {
     const count = Number(segment.dataset.count);
     words = Array.from({ length: count }, (_, index) => words[index] ?? null);
-    active = Math.min(active, count - 1);
     for (const other of segments) other.setAttribute("aria-pressed", String(other === segment));
+    const next = words.findIndex((slot) => slot === null);
+    active = next === -1 ? Math.min(active, count - 1) : next;
     render();
   });
 }
@@ -137,29 +156,36 @@ usePassphrase$.addEventListener("change", () => {
 const statusMessage = (status: number) =>
   status === 422 ? "Wrong recovery phrase" : status === 409 ? "Session closed" : "Request failed";
 
-$<HTMLFormElement>("form").addEventListener("submit", async (event) => {
+finish$.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!valid() || busy) return;
   busy = true;
-  submitStatus$.textContent = "";
+  $("submit-status").textContent = "";
   render();
-  const fileKey = await deriveFileKey(phrase(), passphrase$.value, config.id);
+  const fileKey = await deriveFileKey(words.join(" "), passphrase$.value, config.id);
   const code = fingerprint(fileKey);
   const body = sealForSession(fileKey, { x25519: fromBase64(config.x25519), mlkem768: fromBase64(config.mlkem768) });
   fileKey.fill(0);
   const response = await fetch("/submit", { method: "POST", body: JSON.stringify(body) }).catch(() => null);
   busy = false;
   if (!response?.ok) {
-    submitStatus$.textContent = statusMessage(response?.status ?? 0);
+    $("submit-status").textContent = statusMessage(response?.status ?? 0);
     render();
     return;
   }
   words = words.map(() => null);
   passphrase$.value = "";
-  $("form").hidden = true;
-  $("result-label").textContent = "Verification Code";
-  $("code").textContent = code;
+  finish$.hidden = true;
+  grid$.hidden = true;
+  $("count").hidden = true;
   $("result").hidden = false;
+  if (config.op === "encrypt") {
+    $("result-label").textContent = "Verification Code";
+    $("code").textContent = code;
+    $("result-note").textContent = "Confirm in terminal";
+  } else {
+    $("result-label").textContent = "Decrypted";
+  }
 });
 
 render();

@@ -24,8 +24,8 @@ pub enum Bind {
 
 pub enum Op<'a> {
     Encrypt,
-    /// Decrypt a file whose header records this verification code.
-    Decrypt { check: &'a str },
+    /// Decrypt; `opens` reports whether a submitted key decrypts the file.
+    Decrypt { opens: &'a dyn Fn(&FileKey) -> bool },
 }
 
 fn address(bind: Bind) -> Result<IpAddr, String> {
@@ -140,8 +140,8 @@ pub fn receive_key(op: Op, id: &str, bind: Bind) -> Result<FileKey, String> {
                 };
                 let code = fingerprint(&key);
                 match op {
-                    Op::Decrypt { check } if code != check => {
-                        eprintln!("Received a different recovery phrase ({code}); waiting.");
+                    Op::Decrypt { opens } if !opens(&key) => {
+                        eprintln!("Received a recovery phrase that does not open this file ({code}); waiting.");
                         json(request, 422, serde_json::json!({ "error": "wrong recovery phrase" }));
                     }
                     Op::Decrypt { .. } => {

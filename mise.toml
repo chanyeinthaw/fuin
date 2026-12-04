@@ -1,0 +1,18 @@
+[tools]
+rust = { version = "1.98.1", targets = "x86_64-unknown-linux-musl" }
+node = "26.8.1"
+pnpm = "10"
+
+[tasks."build:web"]
+description = "Build the embedded web page into assets/page.html"
+dir = "web"
+run = ["pnpm install --frozen-lockfile", "pnpm build"]
+
+[tasks.build]
+description = "Build the web page, then the release binary"
+depends = ["build:web"]
+run = "cargo build --release"
+
+[tasks.test]
+description = "Run the Rust tests"
+run = "cargo test"

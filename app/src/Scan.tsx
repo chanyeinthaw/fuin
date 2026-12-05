@@ -1,13 +1,15 @@
 // Snail only: Fuin opens on its own scan screen over Snail's embedded camera.
 // The framed square is the tracked detection region; a fuin QR code inside it opens the session.
+// Snail's top bar has the close button, so this screen has no controls of its own.
 import { snail, SnailError } from "@snail/sdk"
-import { Spinner } from "@snail/ui"
 import { useEffect, useRef, useState } from "react"
 import { loadSession, type Session } from "./session.ts"
 
 export function Scan({ onSession }: { onSession: (session: Session) => void }) {
   const frame = useRef<HTMLDivElement>(null)
   const loading = useRef(false)
+  // Starting the camera can take a moment; the frame stays dimmed with a camera glyph until it's running.
+  const [starting, setStarting] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -16,13 +18,16 @@ export function Scan({ onSession }: { onSession: (session: Session) => void }) {
     const root = document.documentElement
     root.style.background = document.body.style.background = "transparent"
 
-    const start = () =>
-      snail.camera
+    const start = () => {
+      setStarting(true)
+      return snail.camera
         .start({ detect: ["qr"], region: frame.current ?? undefined })
         .then(() => setError(""))
         .catch((cause: unknown) =>
           setError(cause instanceof SnailError && cause.code === "denied" ? "Camera access is off" : String((cause as Error).message)),
         )
+        .finally(() => setStarting(false))
+    }
 
     const offCode = snail.on("camera.code", async ({ value }) => {
       if (loading.current) return
@@ -41,7 +46,8 @@ export function Scan({ onSession }: { onSession: (session: Session) => void }) {
         setBusy(false)
       }
     })
-    const offVisibility = snail.on("visibility", (state) => state === "foreground" && void start())
+    // Snail keeps the camera across backgrounding; restart only if something else stopped it.
+    const offVisibility = snail.on("visibility", (state) => state === "foreground" && !snail.camera.active && void start())
     void start()
 
     return () => {
@@ -53,26 +59,24 @@ export function Scan({ onSession }: { onSession: (session: Session) => void }) {
   }, [onSession])
 
   return (
-    <div className="fixed inset-0 flex flex-col px-4 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),16px)] text-white">
-      <button
-        type="button"
-        aria-label="Close"
-        onClick={() => snail.app.close()}
-        className="flex size-11 items-center justify-center rounded-full bg-black/40 backdrop-blur"
+    <div className="fixed inset-0 flex flex-col items-center justify-center gap-6 px-4 text-white">
+      <div
+        ref={frame}
+        aria-busy={starting || busy}
+        className={`flex size-64 items-center justify-center rounded-3xl border-4 ${starting || busy ? "border-white/30 bg-black/30" : "border-white/90"}`}
       >
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
-      </button>
-
-      <div className="flex flex-1 items-center justify-center">
-        <div ref={frame} className="flex size-64 items-center justify-center rounded-3xl border-4 border-white/90">
-          {busy && <Spinner />}
-        </div>
+        {starting && (
+          <svg viewBox="0 0 24 24" className="size-10 text-white/70" fill="none" stroke="currentColor" strokeWidth="1.5" aria-label="Starting camera">
+            <path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.3l1.4-2h7.6l1.4 2h2.3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" />
+            <circle cx="12" cy="13" r="3.5" />
+          </svg>
+        )}
       </div>
-
-      <p className="min-h-6 text-center text-sm" aria-live="polite">
-        {error}
+      <p
+        className={`rounded-full bg-black/60 px-4 py-2 text-center text-sm backdrop-blur ${error ? "" : "invisible"}`}
+        aria-live="polite"
+      >
+        {error || "-"}
       </p>
     </div>
   )

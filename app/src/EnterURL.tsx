@@ -1,5 +1,5 @@
 // Shell only: type fuin's URL instead of scanning it. A plain page, with the camera stopped.
-import { shell } from "@shell/sdk/promise"
+import { shell } from "@shell/sdk/native/promise"
 import { Button, Input, Typography } from "@shell/ui"
 import { useState } from "react"
 import { loadSession, type Session } from "./session.ts"

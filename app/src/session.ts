@@ -1,7 +1,7 @@
 // Where a session comes from and how a submission reaches the fuin binary.
 // In a browser, fuin serves this page, so the session is at /session on the same origin.
 // In Shell, the page is installed, so it scans fuin's QR code to find fuin first.
-import { shell } from "@shell/sdk/promise"
+import { shell } from "@shell/sdk/native/promise"
 import { fromBase64, sealForSession, type Submission } from "./crypto.ts"
 
 export interface Session {

@@ -183,10 +183,10 @@ importers:
         version: 2.4.0
       '@shell/sdk':
         specifier: github:chanyeinthaw/shell#path:/packages/sdk
-        version: https://codeload.github.com/chanyeinthaw/shell/tar.gz/eb83f0f9948f593133e2c26a72b8a5d7cbe3c826#path:/packages/sdk(effect@4.2.0)
+        version: https://codeload.github.com/chanyeinthaw/shell/tar.gz/d9f7ad34108280882c1cb32436e2f0ff26eb2e7b#path:/packages/sdk(effect@4.2.0)
       '@shell/ui':
         specifier: github:chanyeinthaw/shell#path:/packages/ui
-        version: https://codeload.github.com/chanyeinthaw/shell/tar.gz/eb83f0f9948f593133e2c26a72b8a5d7cbe3c826#path:/packages/ui(@shell/sdk@https://codeload.github.com/chanyeinthaw/shell/tar.gz/eb83f0f9948f593133e2c26a72b8a5d7cbe3c826#path:/packages/sdk(effect@4.2.0))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: https://codeload.github.com/chanyeinthaw/shell/tar.gz/d9f7ad34108280882c1cb32436e2f0ff26eb2e7b#path:/packages/ui(@shell/sdk@https://codeload.github.com/chanyeinthaw/shell/tar.gz/d9f7ad34108280882c1cb32436e2f0ff26eb2e7b#path:/packages/sdk(effect@4.2.0))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       effect:
         specifier: ^4.2.0
         version: 4.2.0
@@ -817,14 +817,14 @@ packages:
   '@scure/bip39@2.4.0':
     resolution: {integrity: sha512-82dxFbZUYboyOf0AXiydsQrFQ5Q4h9mX+O2UkE91ROYmsc0BKMGZLwDmy96Jpa2+vrtoxomjUhy1RPIgH/r2nA==}
 
-  '@shell/sdk@https://codeload.github.com/chanyeinthaw/shell/tar.gz/eb83f0f9948f593133e2c26a72b8a5d7cbe3c826#path:/packages/sdk':
-    resolution: {gitHosted: true, integrity: sha512-u3x5Hh3BsmOTJr0nbhdXoj86qvUsYdNMDF3E3GVGRumlYleOXGdoXXkRRdcyZtqqtuRUe9YYsCy5M681rT8TLw==, path: /packages/sdk, tarball: https://codeload.github.com/chanyeinthaw/shell/tar.gz/eb83f0f9948f593133e2c26a72b8a5d7cbe3c826}
+  '@shell/sdk@https://codeload.github.com/chanyeinthaw/shell/tar.gz/d9f7ad34108280882c1cb32436e2f0ff26eb2e7b#path:/packages/sdk':
+    resolution: {gitHosted: true, integrity: sha512-Wvz/95m8qyCzAh1Wxg5TQq0Rj3ZlkMOF0QvXh9Bus8wn+eNFO4uvjpN+X/HwgO4nTUXY56KpSspbd5XRzPMoyA==, path: /packages/sdk, tarball: https://codeload.github.com/chanyeinthaw/shell/tar.gz/d9f7ad34108280882c1cb32436e2f0ff26eb2e7b}
     version: 0.1.0
     peerDependencies:
       effect: ^4.2.0
 
-  '@shell/ui@https://codeload.github.com/chanyeinthaw/shell/tar.gz/eb83f0f9948f593133e2c26a72b8a5d7cbe3c826#path:/packages/ui':
-    resolution: {gitHosted: true, integrity: sha512-u3x5Hh3BsmOTJr0nbhdXoj86qvUsYdNMDF3E3GVGRumlYleOXGdoXXkRRdcyZtqqtuRUe9YYsCy5M681rT8TLw==, path: /packages/ui, tarball: https://codeload.github.com/chanyeinthaw/shell/tar.gz/eb83f0f9948f593133e2c26a72b8a5d7cbe3c826}
+  '@shell/ui@https://codeload.github.com/chanyeinthaw/shell/tar.gz/d9f7ad34108280882c1cb32436e2f0ff26eb2e7b#path:/packages/ui':
+    resolution: {gitHosted: true, integrity: sha512-Wvz/95m8qyCzAh1Wxg5TQq0Rj3ZlkMOF0QvXh9Bus8wn+eNFO4uvjpN+X/HwgO4nTUXY56KpSspbd5XRzPMoyA==, path: /packages/ui, tarball: https://codeload.github.com/chanyeinthaw/shell/tar.gz/d9f7ad34108280882c1cb32436e2f0ff26eb2e7b}
     version: 0.1.0
     peerDependencies:
       '@shell/sdk': '*'
@@ -1798,11 +1798,11 @@ snapshots:
     dependencies:
       '@noble/hashes': 2.4.0
 
-  '@shell/sdk@https://codeload.github.com/chanyeinthaw/shell/tar.gz/eb83f0f9948f593133e2c26a72b8a5d7cbe3c826#path:/packages/sdk(effect@4.2.0)':
+  '@shell/sdk@https://codeload.github.com/chanyeinthaw/shell/tar.gz/d9f7ad34108280882c1cb32436e2f0ff26eb2e7b#path:/packages/sdk(effect@4.2.0)':
     dependencies:
       effect: 4.2.0
 
-  '@shell/ui@https://codeload.github.com/chanyeinthaw/shell/tar.gz/eb83f0f9948f593133e2c26a72b8a5d7cbe3c826#path:/packages/ui(@shell/sdk@https://codeload.github.com/chanyeinthaw/shell/tar.gz/eb83f0f9948f593133e2c26a72b8a5d7cbe3c826#path:/packages/sdk(effect@4.2.0))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@shell/ui@https://codeload.github.com/chanyeinthaw/shell/tar.gz/d9f7ad34108280882c1cb32436e2f0ff26eb2e7b#path:/packages/ui(@shell/sdk@https://codeload.github.com/chanyeinthaw/shell/tar.gz/d9f7ad34108280882c1cb32436e2f0ff26eb2e7b#path:/packages/sdk(effect@4.2.0))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@radix-ui/react-checkbox': 1.4.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radix-ui/react-dialog': 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1814,7 +1814,7 @@ snapshots:
       '@radix-ui/react-switch': 1.4.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radix-ui/react-toast': 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radix-ui/react-toggle-group': 1.2.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@shell/sdk': https://codeload.github.com/chanyeinthaw/shell/tar.gz/eb83f0f9948f593133e2c26a72b8a5d7cbe3c826#path:/packages/sdk(effect@4.2.0)
+      '@shell/sdk': https://codeload.github.com/chanyeinthaw/shell/tar.gz/d9f7ad34108280882c1cb32436e2f0ff26eb2e7b#path:/packages/sdk(effect@4.2.0)
       '@uidotdev/usehooks': 2.4.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1
       clsx: 2.1.1

@@ -3,6 +3,7 @@ import { Button, CircularState, PasswordField, Spinner, Switch, Typography } fro
 import { useCallback, useEffect, useState } from "react"
 import { deriveFileKey, fingerprint } from "./crypto.ts"
 import { PhraseEntry, type PhraseState } from "./PhraseEntry.tsx"
+import { EnterURL } from "./EnterURL.tsx"
 import { Scan } from "./Scan.tsx"
 import { loadSession, submit, type Session } from "./session.ts"
 
@@ -18,6 +19,8 @@ export function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [done, setDone] = useState<Done | null>(null)
   const [loadError, setLoadError] = useState("")
+  // Snail only: typing fuin's URL instead of scanning it.
+  const [enteringURL, setEnteringURL] = useState(false)
 
   // Served by fuin in a browser: the session is on this origin.
   useEffect(() => {
@@ -28,6 +31,7 @@ export function App() {
   const restart = () => {
     setDone(null)
     setSession(null)
+    setEnteringURL(false)
   }
 
   return (
@@ -36,8 +40,10 @@ export function App() {
         <Result done={done} onRestart={snail.available ? restart : undefined} />
       ) : session ? (
         <Unlock key={session.base} session={session} onDone={setDone} />
+      ) : snail.available && enteringURL ? (
+        <EnterURL onSession={setSession} onBack={() => setEnteringURL(false)} />
       ) : snail.available ? (
-        <Scan onSession={setSession} />
+        <Scan onSession={setSession} onEnterURL={() => setEnteringURL(true)} />
       ) : (
         <div className="flex flex-1 items-center justify-center">
           {loadError ? (

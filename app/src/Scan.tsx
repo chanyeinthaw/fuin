@@ -1,21 +1,17 @@
 // Snail only: Fuin opens on its own scan screen over Snail's embedded camera.
 // The framed square is the tracked detection region; a fuin QR code inside it opens the session.
-// Snail's top bar has the close button; the only control here is entering fuin's URL by hand.
+// Snail's top bar has the close button; the only control here opens the Enter URL page.
 import { snail, SnailError } from "@snail/sdk"
-import { Button, Input } from "@snail/ui"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { loadSession, type Session } from "./session.ts"
 
-export function Scan({ onSession }: { onSession: (session: Session) => void }) {
+export function Scan({ onSession, onEnterURL }: { onSession: (session: Session) => void; onEnterURL: () => void }) {
   const frame = useRef<HTMLDivElement>(null)
   const loading = useRef(false)
   // Starting the camera can take a moment; the frame stays dimmed with a camera glyph until it's running.
   const [starting, setStarting] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  // Typing fuin's URL instead of scanning it; the camera keeps running behind the field.
-  const [typing, setTyping] = useState(false)
-  const [url, setURL] = useState("")
 
   /** Loads the session behind a scanned or typed URL; on failure the camera keeps scanning. */
   const open = useCallback(
@@ -89,41 +85,13 @@ export function Scan({ onSession }: { onSession: (session: Session) => void }) {
       >
         {error || "-"}
       </p>
-      {typing ? (
-        <form
-          className="flex w-full max-w-sm items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (url.trim()) void open(url)
-          }}
-        >
-          <Input
-            autoFocus
-            value={url}
-            onChange={(event) => setURL(event.target.value)}
-            onBlur={() => !url.trim() && setTyping(false)}
-            variant="floating-label"
-            label="fuin URL"
-            inputMode="url"
-            enterKeyHint="go"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            className="grow text-gray-900"
-          />
-          <Button type="submit" size="lg" disabled={busy || !url.trim()}>
-            Open
-          </Button>
-        </form>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setTyping(true)}
-          className="min-h-11 rounded-full bg-black/60 px-5 text-[15px] font-medium backdrop-blur"
-        >
-          Enter URL
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={onEnterURL}
+        className="min-h-11 rounded-full bg-black/60 px-5 text-[15px] font-medium backdrop-blur"
+      >
+        Enter URL
+      </button>
     </div>
   )
 }

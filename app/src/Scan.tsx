@@ -1,8 +1,8 @@
 // Snail only: Fuin opens on its own scan screen over Snail's embedded camera.
 // The framed square is the tracked detection region; a fuin QR code inside it opens the session.
-// Snail's top bar has the close button, so this screen has no controls of its own.
+// Snail's top bar has the close button; the only control here is entering fuin's URL by hand.
 import { snail, SnailError } from "@snail/sdk"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { loadSession, type Session } from "./session.ts"
 
 export function Scan({ onSession }: { onSession: (session: Session) => void }) {
@@ -12,6 +12,33 @@ export function Scan({ onSession }: { onSession: (session: Session) => void }) {
   const [starting, setStarting] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+
+  /** Loads the session behind a scanned or typed URL; on failure the camera keeps scanning. */
+  const open = useCallback(
+    async (url: string) => {
+      if (loading.current) return
+      loading.current = true
+      setBusy(true)
+      try {
+        const session = await loadSession(url.trim())
+        snail.haptics.notify("success")
+        onSession(session)
+      } catch (cause) {
+        // A scanned code fires again once it leaves and re-enters the frame.
+        snail.haptics.notify("error")
+        void snail.ui.toast({ message: (cause as Error).message, kind: "error" })
+      } finally {
+        loading.current = false
+        setBusy(false)
+      }
+    },
+    [onSession],
+  )
+
+  const enterURL = async () => {
+    const url = await snail.ui.prompt({ title: "fuin URL", placeholder: "http://100.x.x.x:port/" })
+    if (url) await open(url)
+  }
 
   useEffect(() => {
     // Clear the page background so the native preview shows through; restored on unmount.
@@ -29,23 +56,7 @@ export function Scan({ onSession }: { onSession: (session: Session) => void }) {
         .finally(() => setStarting(false))
     }
 
-    const offCode = snail.on("camera.code", async ({ value }) => {
-      if (loading.current) return
-      loading.current = true
-      setBusy(true)
-      try {
-        const session = await loadSession(value)
-        snail.haptics.notify("success")
-        onSession(session)
-      } catch (cause) {
-        // The camera keeps running; the same code fires again once it leaves and re-enters the frame.
-        snail.haptics.notify("error")
-        void snail.ui.toast({ message: (cause as Error).message, kind: "error" })
-      } finally {
-        loading.current = false
-        setBusy(false)
-      }
-    })
+    const offCode = snail.on("camera.code", ({ value }) => void open(value))
     // Snail keeps the camera across backgrounding; restart only if something else stopped it.
     const offVisibility = snail.on("visibility", (state) => state === "foreground" && !snail.camera.active && void start())
     void start()
@@ -56,7 +67,7 @@ export function Scan({ onSession }: { onSession: (session: Session) => void }) {
       void snail.camera.stop()
       root.style.background = document.body.style.background = ""
     }
-  }, [onSession])
+  }, [open])
 
   return (
     <div className="fixed inset-0 flex flex-col items-center justify-center gap-6 px-4 text-white">
@@ -78,6 +89,14 @@ export function Scan({ onSession }: { onSession: (session: Session) => void }) {
       >
         {error || "-"}
       </p>
+      <button
+        type="button"
+        onClick={enterURL}
+        disabled={busy}
+        className="min-h-11 rounded-full bg-black/60 px-5 text-[15px] font-medium backdrop-blur"
+      >
+        Enter URL
+      </button>
     </div>
   )
 }

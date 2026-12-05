@@ -1,7 +1,8 @@
 // Shell only: Fuin opens on its own scan screen over Shell's embedded camera.
 // The framed square is the tracked detection region; a fuin QR code inside it opens the session.
 // Shell's top bar has the close button; the only control here opens the Enter URL page.
-import { shell, ShellError } from "@shell/sdk"
+import { ShellError } from "@shell/sdk"
+import { shell } from "@shell/sdk/promise"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { loadSession, type Session } from "./session.ts"
 

@@ -1,6 +1,6 @@
 {
   "name": "fuin-app",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.4.2",
@@ -26,6 +26,7 @@
     "@scure/bip39": "2.4.0",
     "@shell/sdk": "github:chanyeinthaw/shell#path:/packages/sdk",
     "@shell/ui": "github:chanyeinthaw/shell#path:/packages/ui",
+    "effect": "^4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

@@ -1,6 +1,6 @@
 [package]
 name = "fuin"
-version = "0.3.6"
+version = "0.3.7"
 edition = "2024"
 description = "Encrypt files with a key derived from a BIP39 recovery phrase entered on your phone"
 license = "MIT"

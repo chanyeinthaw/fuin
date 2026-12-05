@@ -1,4 +1,4 @@
-import { shell } from "@shell/sdk"
+import { shell } from "@shell/sdk/promise"
 import { Button, CircularState, PasswordField, Spinner, Switch, Typography } from "@shell/ui"
 import { useCallback, useEffect, useState } from "react"
 import { deriveFileKey, fingerprint } from "./crypto.ts"

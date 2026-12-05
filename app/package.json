@@ -1,6 +1,6 @@
 {
   "name": "fuin-app",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.4.2",
@@ -8,7 +8,8 @@
     "id": "dev.chan.fuin",
     "name": "Fuin",
     "icon": "icon.png",
-    "minHostApi": 2
+    "minHostApi": 2,
+    "iconBorder": true
   },
   "scripts": {
     "dev": "vite --host",

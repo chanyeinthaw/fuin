@@ -8,7 +8,7 @@ fuin -e -a --id gpg:D6CD970DC04287CE -o private.asc.fuin.txt private.asc   # arm
 fuin -d private.asc.fuin -o private.asc
 ```
 
-`fuin` prints a URL and a QR code. Open it, enter the phrase (and optional BIP39 passphrase), and submit. When encrypting, check that the verification code on the page matches the terminal, then press Enter. When decrypting, a phrase that doesn't open the file is rejected and the session keeps waiting. Each run serves one session and exits; it times out after five minutes.
+`fuin` prints a URL and a QR code. Scan it with the Fuin app in [Snail](https://github.com/chanyeinthaw/snail), or open the URL in a browser. Enter the phrase (and optional BIP39 passphrase), and submit. When encrypting, check that the verification code on the page matches the terminal, then press Enter. When decrypting, a phrase that doesn't open the file is rejected and the session keeps waiting. Each run serves one session and exits; it times out after five minutes.
 
 | Flag | Effect |
 | --- | --- |
@@ -28,6 +28,14 @@ mise use -g github:chanyeinthaw/fuin
 ```
 
 Releases ship `x86_64-unknown-linux-musl` and `aarch64-apple-darwin` binaries.
+
+To install the phone app in Snail, use this manifest URL:
+
+```
+https://github.com/chanyeinthaw/fuin/releases/latest/download/manifest.json
+```
+
+The app opens on a camera view; scanning fuin's QR code starts the session.
 
 ## Format
 
@@ -56,7 +64,7 @@ The verification code shown while encrypting is `hex(SHA-256("fuin-v1 fingerprin
 
 ### Transport
 
-Each session generates an X25519 key and an ML-KEM-768 key, embedded in the page. The page sends:
+Each session generates an X25519 key and an ML-KEM-768 key. `GET /session` returns them with the operation and id as JSON (`op`, `id`, `x25519`, `mlkem768`, base64). The page posts this to `/submit`:
 
 ```
 epk, ct     = ephemeral X25519 public key, ML-KEM-768 ciphertext
@@ -67,10 +75,12 @@ box         = ChaCha20-Poly1305(key, nonce, aad = "fuin-v1 transport").encrypt(f
 
 ## Develop
 
+`app/` is a React app built with Snail's SDK and UI kit. The same source builds two ways: `pnpm build` makes the Snail mini app, and `mise run build:web` makes the single gzipped page the binary embeds (`assets/page.html.gz`). In Snail it scans fuin's QR code with the embedded camera; in a browser, fuin serves it and it reads `/session` from its own origin.
+
 ```sh
-mise run build:web   # rebuild assets/page.html from web/
+mise run build:web   # rebuild assets/page.html.gz from app/
 mise run test
 mise run build
 ```
 
-`web/fixture.ts` regenerates `tests/transport.json`, which checks that the page and the binary agree. Pushing a `v*` tag builds and publishes a release.
+`app/fixture.ts` regenerates `tests/transport.json`, which checks that the page and the binary agree. Pushing a `v<version>` tag publishes the binaries and the Snail bundle (`manifest.json`, zip, icon) in one release. The tag must match both `Cargo.toml` and `app/package.json`.

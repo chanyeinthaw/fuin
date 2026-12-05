@@ -1,5 +1,7 @@
 name: Release
 
+# One v<version> tag publishes the binaries and the Snail mini app in the same release,
+# so Snail installs from releases/latest/download/manifest.json.
 on:
   push:
     tags: ["v*"]
@@ -14,7 +16,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
       - name: Embedded page is up to date
-        run: mise run build:web && git diff --exit-code assets/page.html
+        run: mise run build:web && git diff --exit-code assets/page.html.gz
+      - name: Versions match the tag
+        run: |
+          test "v$(cargo pkgid | sed 's/.*[#@]//')" = "$GITHUB_REF_NAME"
+          test "v$(node -p 'require("./app/package.json").version')" = "$GITHUB_REF_NAME"
       - run: cargo test --locked
 
   build:
@@ -41,8 +47,27 @@ jobs:
           name: fuin-${{ matrix.target }}
           path: fuin-${{ matrix.target }}.tar.gz*
 
+  snail:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: chanyeinthaw/snail
+          path: .snail
+          sparse-checkout: scripts
+      - uses: jdx/mise-action@v5
+      - run: pnpm install --frozen-lockfile
+        working-directory: app
+      - run: node .snail/scripts/pack-app.ts app --tag "$GITHUB_REF_NAME" --out snail-release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: snail
+          path: snail-release/*
+
   release:
-    needs: build
+    needs: [build, snail]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
@@ -50,4 +75,4 @@ jobs:
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" fuin-* --repo "$GITHUB_REPOSITORY" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --generate-notes

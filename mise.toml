@@ -1,12 +1,12 @@
 [tools]
 rust = { version = "1.98.1", targets = "x86_64-unknown-linux-musl" }
 node = "26.8.1"
-pnpm = "10"
+pnpm = "12.4.2"
 
 [tasks."build:web"]
-description = "Build the embedded web page into assets/page.html"
-dir = "web"
-run = ["pnpm install --frozen-lockfile", "pnpm build"]
+description = "Build the embedded page (assets/page.html) from app/"
+dir = "app"
+run = ["pnpm install --frozen-lockfile", "pnpm build:embed"]
 
 [tasks.build]
 description = "Build the web page, then the release binary"

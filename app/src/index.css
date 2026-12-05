@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@import "@snail/ui/styles.css";
+
+/* The UI kit is light-only. The page never scrolls, so the keyboard can't shift it. */
+:root {
+  color-scheme: light;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--color-gray-50);
+}

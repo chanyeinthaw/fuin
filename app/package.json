@@ -1,0 +1,41 @@
+{
+  "name": "fuin-app",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.4.2",
+  "snail": {
+    "id": "dev.chan.fuin",
+    "name": "Fuin",
+    "icon": "icon.png"
+  },
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "build:embed": "vite build --mode embed && gzip -9 -n -c dist-embed/index.html > ../assets/page.html.gz",
+    "typecheck": "tsc --noEmit",
+    "fixture": "node fixture.ts"
+  },
+  "dependencies": {
+    "@noble/ciphers": "2.4.0",
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "@noble/post-quantum": "0.7.1",
+    "@scure/bip39": "2.4.0",
+    "@snail/sdk": "github:chanyeinthaw/snail#path:/packages/sdk",
+    "@snail/ui": "github:chanyeinthaw/snail#path:/packages/ui",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

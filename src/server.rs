@@ -11,7 +11,8 @@ use tiny_http::{Header, Method, Request, Response, Server};
 
 use crate::crypto::{FileKey, Session, fingerprint};
 
-const PAGE: &str = include_str!("../assets/page.html");
+/// The React page (app/), built as one HTML file and gzipped by `mise run build:web`.
+const PAGE_GZ: &[u8] = include_bytes!("../assets/page.html.gz");
 const TIMEOUT: Duration = Duration::from_secs(300);
 const MAX_BODY: u64 = 16 * 1024;
 
@@ -55,23 +56,22 @@ fn print_entry(url: &str) {
     eprintln!("\n{}\n{url}\n", colored.join("\n"));
 }
 
-fn page(op: &Op, id: &str, session: &Session) -> String {
+/// What the page needs to encrypt the file key to this session; served at `/session`.
+fn session_json(op: &Op, id: &str, session: &Session) -> serde_json::Value {
     let (x25519, mlkem768) = session.public_keys();
     let op = match op {
         Op::Encrypt => "encrypt",
         Op::Decrypt { .. } => "decrypt",
     };
-    let config = serde_json::json!({ "op": op, "id": id, "x25519": x25519, "mlkem768": mlkem768 });
-    // Escape `<` so the ID can never close the surrounding <script> element.
-    PAGE.replace("__FUIN_CONFIG__", &config.to_string().replace('<', "\\u003c"))
+    serde_json::json!({ "op": op, "id": id, "x25519": x25519, "mlkem768": mlkem768 })
 }
 
 fn header(name: &str, value: &str) -> Header {
     Header::from_bytes(name, value).expect("static header")
 }
 
-fn respond(request: Request, status: u16, content_type: &str, body: String) {
-    let response = Response::from_string(body)
+fn respond(request: Request, status: u16, content_type: &str, body: impl Into<Vec<u8>>, gzipped: bool) {
+    let mut response = Response::from_data(body.into())
         .with_status_code(status)
         .with_header(header("Content-Type", content_type))
         .with_header(header("Cache-Control", "no-store"))
@@ -80,14 +80,17 @@ fn respond(request: Request, status: u16, content_type: &str, body: String) {
         .with_header(header(
             "Content-Security-Policy",
             "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; \
-             form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+             img-src data:; font-src data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
         ));
+    if gzipped {
+        response.add_header(header("Content-Encoding", "gzip"));
+    }
     // The phone may have gone away; nothing to do about a failed write.
     let _ = request.respond(response);
 }
 
 fn json(request: Request, status: u16, body: serde_json::Value) {
-    respond(request, status, "application/json", body.to_string());
+    respond(request, status, "application/json", body.to_string(), false);
 }
 
 /// Wait for Enter on the controlling terminal; stdout may be redirected to a file.
@@ -124,7 +127,8 @@ pub fn receive_key(op: Op, id: &str, bind: Bind) -> Result<FileKey, String> {
             return Err("session timed out".into());
         };
         match (request.method(), request.url()) {
-            (Method::Get, "/") => respond(request, 200, "text/html; charset=utf-8", page(&op, id, &session)),
+            (Method::Get, "/") => respond(request, 200, "text/html; charset=utf-8", PAGE_GZ, true),
+            (Method::Get, "/session") => json(request, 200, session_json(&op, id, &session)),
             (Method::Post, "/submit") => {
                 let mut body = Vec::new();
                 if request.as_reader().take(MAX_BODY).read_to_end(&mut body).is_err() {
@@ -155,7 +159,7 @@ pub fn receive_key(op: Op, id: &str, bind: Bind) -> Result<FileKey, String> {
                     }
                 }
             }
-            _ => respond(request, 404, "text/plain", "not found".into()),
+            _ => respond(request, 404, "text/plain", "not found", false),
         }
     }
 }

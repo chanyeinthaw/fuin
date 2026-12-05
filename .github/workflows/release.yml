@@ -1,7 +1,7 @@
 name: Release
 
-# One v<version> tag publishes the binaries and the Snail mini app in the same release,
-# so Snail installs from releases/latest/download/manifest.json.
+# One v<version> tag publishes the binaries and the Shell mini app in the same release,
+# so Shell installs from releases/latest/download/manifest.json.
 on:
   push:
     tags: ["v*"]
@@ -47,27 +47,27 @@ jobs:
           name: fuin-${{ matrix.target }}
           path: fuin-${{ matrix.target }}.tar.gz*
 
-  snail:
+  shell:
     needs: check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:
-          repository: chanyeinthaw/snail
-          path: .snail
+          repository: chanyeinthaw/shell
+          path: .shell
           sparse-checkout: scripts
       - uses: jdx/mise-action@v5
       - run: pnpm install --frozen-lockfile
         working-directory: app
-      - run: node .snail/scripts/pack-app.ts app --tag "$GITHUB_REF_NAME" --out snail-release
+      - run: node .shell/scripts/pack-app.ts app --tag "$GITHUB_REF_NAME" --out shell-release
       - uses: actions/upload-artifact@v7
         with:
-          name: snail
-          path: snail-release/*
+          name: shell
+          path: shell-release/*
 
   release:
-    needs: [build, snail]
+    needs: [build, shell]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8

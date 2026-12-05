@@ -1,7 +1,7 @@
 // Where a session comes from and how a submission reaches the fuin binary.
 // In a browser, fuin serves this page, so the session is at /session on the same origin.
-// In Snail, the page is installed, so it scans fuin's QR code to find fuin first.
-import { snail } from "@snail/sdk"
+// In Shell, the page is installed, so it scans fuin's QR code to find fuin first.
+import { shell } from "@shell/sdk"
 import { fromBase64, sealForSession, type Submission } from "./crypto.ts"
 
 export interface Session {
@@ -26,8 +26,8 @@ const parse = (wire: WireSession, base: string): Session => ({
   base,
 })
 
-// Snail pages run at miniapp://, so requests to fuin go through the host (no CORS).
-const request = (url: string, init?: RequestInit) => (snail.available ? snail.net.fetch(url, init) : fetch(url, init))
+// Shell pages run at miniapp://, so requests to fuin go through the host (no CORS).
+const request = (url: string, init?: RequestInit) => (shell.available ? shell.net.fetch(url, init) : fetch(url, init))
 
 /** Fetch the session from fuin at `url` (its QR code URL, or this page's own URL). */
 export const loadSession = async (url: string): Promise<Session> => {

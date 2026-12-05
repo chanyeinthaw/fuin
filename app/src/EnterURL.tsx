@@ -1,6 +1,6 @@
-// Snail only: type fuin's URL instead of scanning it. A plain page, with the camera stopped.
-import { snail } from "@snail/sdk"
-import { Button, Input, Typography } from "@snail/ui"
+// Shell only: type fuin's URL instead of scanning it. A plain page, with the camera stopped.
+import { shell } from "@shell/sdk"
+import { Button, Input, Typography } from "@shell/ui"
 import { useState } from "react"
 import { loadSession, type Session } from "./session.ts"
 
@@ -16,10 +16,10 @@ export function EnterURL({ onSession, onBack }: { onSession: (session: Session) 
     setError("")
     try {
       const session = await loadSession(url.trim())
-      snail.haptics.notify("success")
+      shell.haptics.notify("success")
       onSession(session)
     } catch (cause) {
-      snail.haptics.notify("error")
+      shell.haptics.notify("error")
       setError((cause as Error).message)
     } finally {
       setBusy(false)

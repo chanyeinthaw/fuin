@@ -1,5 +1,5 @@
-import { snail } from "@snail/sdk"
-import { Button, CircularState, PasswordField, Spinner, Switch, Typography } from "@snail/ui"
+import { shell } from "@shell/sdk"
+import { Button, CircularState, PasswordField, Spinner, Switch, Typography } from "@shell/ui"
 import { useCallback, useEffect, useState } from "react"
 import { deriveFileKey, fingerprint } from "./crypto.ts"
 import { PhraseEntry, type PhraseState } from "./PhraseEntry.tsx"
@@ -19,12 +19,12 @@ export function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [done, setDone] = useState<Done | null>(null)
   const [loadError, setLoadError] = useState("")
-  // Snail only: typing fuin's URL instead of scanning it.
+  // Shell only: typing fuin's URL instead of scanning it.
   const [enteringURL, setEnteringURL] = useState(false)
 
   // Served by fuin in a browser: the session is on this origin.
   useEffect(() => {
-    if (snail.available) return
+    if (shell.available) return
     loadSession(location.href).then(setSession, (cause: Error) => setLoadError(cause.message))
   }, [])
 
@@ -37,12 +37,12 @@ export function App() {
   return (
     <main className="mx-auto flex h-dvh max-w-md flex-col overflow-hidden px-4 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),16px)] text-gray-900">
       {done ? (
-        <Result done={done} onRestart={snail.available ? restart : undefined} />
+        <Result done={done} onRestart={shell.available ? restart : undefined} />
       ) : session ? (
         <Unlock key={session.base} session={session} onDone={setDone} />
-      ) : snail.available && enteringURL ? (
+      ) : shell.available && enteringURL ? (
         <EnterURL onSession={setSession} onBack={() => setEnteringURL(false)} />
-      ) : snail.available ? (
+      ) : shell.available ? (
         <Scan onSession={setSession} onEnterURL={() => setEnteringURL(true)} />
       ) : (
         <div className="flex flex-1 items-center justify-center">
@@ -79,11 +79,11 @@ function Unlock({ session, onDone }: { session: Session; onDone: (done: Done) =>
     fileKey.fill(0)
     setBusy(false)
     if (result !== "ok") {
-      snail.haptics.notify("error")
+      shell.haptics.notify("error")
       setError(submitError[result])
       return
     }
-    snail.haptics.notify("success")
+    shell.haptics.notify("success")
     setPassphrase("")
     onDone(session.op === "encrypt" ? { kind: "encrypted", code } : { kind: "decrypted" })
   }

@@ -8,7 +8,7 @@ fuin -e -a --id gpg:D6CD970DC04287CE -o private.asc.fuin.txt private.asc   # arm
 fuin -d private.asc.fuin -o private.asc
 ```
 
-`fuin` prints a URL and a QR code. Scan it with the Fuin app in [Snail](https://github.com/chanyeinthaw/snail), or open the URL in a browser. Enter the phrase (and optional BIP39 passphrase), and submit. When encrypting, check that the verification code on the page matches the terminal, then press Enter. When decrypting, a phrase that doesn't open the file is rejected and the session keeps waiting. Each run serves one session and exits; it times out after five minutes.
+`fuin` prints a URL and a QR code. Scan it with the Fuin app in [Shell](https://github.com/chanyeinthaw/shell), or open the URL in a browser. Enter the phrase (and optional BIP39 passphrase), and submit. When encrypting, check that the verification code on the page matches the terminal, then press Enter. When decrypting, a phrase that doesn't open the file is rejected and the session keeps waiting. Each run serves one session and exits; it times out after five minutes.
 
 | Flag | Effect |
 | --- | --- |
@@ -29,7 +29,7 @@ mise use -g github:chanyeinthaw/fuin
 
 Releases ship `x86_64-unknown-linux-musl` and `aarch64-apple-darwin` binaries.
 
-To install the phone app in Snail, use this manifest URL:
+To install the phone app in Shell, use this manifest URL:
 
 ```
 https://github.com/chanyeinthaw/fuin/releases/latest/download/manifest.json
@@ -75,7 +75,7 @@ box         = ChaCha20-Poly1305(key, nonce, aad = "fuin-v1 transport").encrypt(f
 
 ## Develop
 
-`app/` is a React app built with Snail's SDK and UI kit. The same source builds two ways: `pnpm build` makes the Snail mini app, and `mise run build:web` makes the single gzipped page the binary embeds (`assets/page.html.gz`). In Snail it scans fuin's QR code with the embedded camera; in a browser, fuin serves it and it reads `/session` from its own origin.
+`app/` is a React app built with Shell's SDK and UI kit. The same source builds two ways: `pnpm build` makes the Shell mini app, and `mise run build:web` makes the single gzipped page the binary embeds (`assets/page.html.gz`). In Shell it scans fuin's QR code with the embedded camera; in a browser, fuin serves it and it reads `/session` from its own origin.
 
 ```sh
 mise run build:web   # rebuild assets/page.html.gz from app/
@@ -83,4 +83,4 @@ mise run test
 mise run build
 ```
 
-`app/fixture.ts` regenerates `tests/transport.json`, which checks that the page and the binary agree. Pushing a `v<version>` tag publishes the binaries and the Snail bundle (`manifest.json`, zip, icon) in one release. The tag must match both `Cargo.toml` and `app/package.json`.
+`app/fixture.ts` regenerates `tests/transport.json`, which checks that the page and the binary agree. Pushing a `v<version>` tag publishes the binaries and the Shell bundle (`manifest.json`, zip, icon) in one release. The tag must match both `Cargo.toml` and `app/package.json`.

@@ -1,7 +1,7 @@
-// Snail only: Fuin opens on its own scan screen over Snail's embedded camera.
+// Shell only: Fuin opens on its own scan screen over Shell's embedded camera.
 // The framed square is the tracked detection region; a fuin QR code inside it opens the session.
-// Snail's top bar has the close button; the only control here opens the Enter URL page.
-import { snail, SnailError } from "@snail/sdk"
+// Shell's top bar has the close button; the only control here opens the Enter URL page.
+import { shell, ShellError } from "@shell/sdk"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { loadSession, type Session } from "./session.ts"
 
@@ -21,12 +21,12 @@ export function Scan({ onSession, onEnterURL }: { onSession: (session: Session) 
       setBusy(true)
       try {
         const session = await loadSession(url.trim())
-        snail.haptics.notify("success")
+        shell.haptics.notify("success")
         onSession(session)
       } catch (cause) {
         // A scanned code fires again once it leaves and re-enters the frame.
-        snail.haptics.notify("error")
-        void snail.ui.toast({ message: (cause as Error).message, kind: "error" })
+        shell.haptics.notify("error")
+        void shell.ui.toast({ message: (cause as Error).message, kind: "error" })
       } finally {
         loading.current = false
         setBusy(false)
@@ -43,24 +43,24 @@ export function Scan({ onSession, onEnterURL }: { onSession: (session: Session) 
 
     const start = () => {
       setStarting(true)
-      return snail.camera
+      return shell.camera
         .start({ detect: ["qr"], region: frame.current ?? undefined })
         .then(() => setError(""))
         .catch((cause: unknown) =>
-          setError(cause instanceof SnailError && cause.code === "denied" ? "Camera access is off" : String((cause as Error).message)),
+          setError(cause instanceof ShellError && cause.code === "denied" ? "Camera access is off" : String((cause as Error).message)),
         )
         .finally(() => setStarting(false))
     }
 
-    const offCode = snail.on("camera.code", ({ value }) => void open(value))
-    // Snail keeps the camera across backgrounding; restart only if something else stopped it.
-    const offVisibility = snail.on("visibility", (state) => state === "foreground" && !snail.camera.active && void start())
+    const offCode = shell.on("camera.code", ({ value }) => void open(value))
+    // Shell keeps the camera across backgrounding; restart only if something else stopped it.
+    const offVisibility = shell.on("visibility", (state) => state === "foreground" && !shell.camera.active && void start())
     void start()
 
     return () => {
       offCode()
       offVisibility()
-      void snail.camera.stop()
+      void shell.camera.stop()
       root.style.background = document.body.style.background = ""
     }
   }, [open])

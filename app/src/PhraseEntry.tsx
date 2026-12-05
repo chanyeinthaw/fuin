@@ -1,7 +1,7 @@
 // One word at a time, with a small grid above for jumping back to fix a word.
 // A word is only accepted by tapping a suggestion or pressing Return; there is no auto-fill.
-import { snail } from "@snail/sdk"
-import { Button, Typography } from "@snail/ui"
+import { shell } from "@shell/sdk"
+import { Button, Typography } from "@shell/ui"
 import { validateMnemonic } from "@scure/bip39"
 import { wordlist } from "@scure/bip39/wordlists/english.js"
 import { useEffect, useRef, useState } from "react"
@@ -34,7 +34,7 @@ export function PhraseEntry({ onChange }: { onChange: (state: PhraseState) => vo
   }, [entering, active])
 
   const accept = (word: string) => {
-    snail.haptics.selection()
+    shell.haptics.selection()
     const next = words.map((slot, index) => (index === active ? word : slot))
     setWords(next)
     setTyped("")
